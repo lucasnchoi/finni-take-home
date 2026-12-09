@@ -26,6 +26,7 @@ import {
   type PatientInput,
   type PatientWithHistory,
 } from "@/lib/patient-schema";
+import { ConflictBanner } from "./conflict-banner";
 import { PatientFormFields } from "./patient-form-fields";
 import { StatusIndicator } from "./status-indicator";
 import { StatusTimeline } from "./status-timeline";
@@ -107,6 +108,8 @@ function PatientEditView({ patient }: { patient: PatientWithHistory }) {
   const { dirtyFields, isDirty } = form.formState;
   const dirtyCount = Object.values(dirtyFields).filter(Boolean).length;
   const [saveFailed, setSaveFailed] = useState(false);
+  // Set when a save is rejected with 409: the patient as someone else last saved it.
+  const [conflict, setConflict] = useState<PatientWithHistory | null>(null);
   const { confirmLeave, dialog: leaveDialog } = useUnsavedChangesGuard(isDirty);
 
   const save = useMutation({
@@ -115,11 +118,18 @@ function PatientEditView({ patient }: { patient: PatientWithHistory }) {
       patientsApi.update(patient.id, buildPatientPatch(dirtyFields, values, patient.version)),
     onSuccess: (saved) => {
       toast.success("Changes saved");
+      setConflict(null);
       queryClient.setQueryData(patientKeys.detail(patient.id), saved);
       void queryClient.invalidateQueries({ queryKey: patientKeys.lists() });
       form.reset(toFormValues(saved));
     },
     onError: (error) => {
+      if (error instanceof ApiError && error.body.error === "conflict") {
+        // Keep the form, the version, and the cache exactly as they are. Saving again
+        // will conflict again until the user chooses to load the latest version.
+        setConflict(error.body.current);
+        return;
+      }
       if (applyServerErrors(form.setError, error)) return;
       if (error instanceof ApiError && error.status === 404) {
         // Deleted while this page was open: reload, which shows "Patient not found".
@@ -129,6 +139,13 @@ function PatientEditView({ patient }: { patient: PatientWithHistory }) {
       setSaveFailed(true);
     },
   });
+
+  function loadLatest() {
+    if (!conflict) return;
+    queryClient.setQueryData(patientKeys.detail(patient.id), conflict);
+    form.reset(toFormValues(conflict));
+    setConflict(null);
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -149,6 +166,15 @@ function PatientEditView({ patient }: { patient: PatientWithHistory }) {
           </p>
         </div>
       </div>
+
+      {conflict && (
+        // Keyed by version so a repeated conflict moves focus to the banner again.
+        <ConflictBanner
+          key={conflict.version}
+          updatedAt={conflict.updated_at}
+          onLoadLatest={loadLatest}
+        />
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <FormProvider {...form}>
