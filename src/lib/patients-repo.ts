@@ -164,8 +164,15 @@ export async function deletePatient(id: string): Promise<boolean> {
   return deleted.length > 0;
 }
 
+/**
+ * Names sort with an explicit ICU collation, so the order is alphabetical on every
+ * Postgres build: "de la Cruz" and "Élan" belong before "Zhao", not after it.
+ */
+const byName = (column: typeof patients.lastName | typeof patients.firstName) =>
+  sql`${column} collate "en-x-icu"`;
+
 const SORT_COLUMNS = {
-  name: [patients.lastName, patients.firstName],
+  name: [byName(patients.lastName), byName(patients.firstName)],
   date_of_birth: [patients.dateOfBirth],
   updated_at: [patients.updatedAt],
 } as const;

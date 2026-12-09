@@ -96,6 +96,19 @@ describe("GET /api/patients", () => {
     expect(new Set(ids).size).toBe(25);
   });
 
+  it("sorts names alphabetically regardless of case and accents", async () => {
+    for (const last_name of ["Zhao", "de la Cruz", "Élan", "Adams"]) {
+      await seedPatient({ last_name });
+    }
+    const body = await listBody("");
+    expect(body.data.map((patient) => patient.last_name)).toEqual([
+      "Adams",
+      "de la Cruz",
+      "Élan",
+      "Zhao",
+    ]);
+  });
+
   it("returns zero counts when there are no patients", async () => {
     expect(await listBody("")).toEqual({
       data: [],
