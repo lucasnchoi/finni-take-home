@@ -1,12 +1,14 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { Plus } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { patientKeys, patientsApi } from "@/lib/api-client";
 import { lastPage, nextSort } from "@/lib/list-params";
 import type { ListParams } from "@/lib/patient-schema";
 import { cn } from "@/lib/utils";
+import { AddPatientSheet } from "./add-patient-sheet";
 import { ListPagination } from "./list-pagination";
 import { PatientSearch } from "./patient-search";
 import { PatientTable, PatientTableSkeleton } from "./patient-table";
@@ -42,14 +44,21 @@ export function PatientList() {
     onSortChange: (sort: ListParams["sort"]) => update(nextSort(params, sort)),
   };
   const hasFilters = Boolean(params.q || params.status);
+  const [addOpen, setAddOpen] = useState(false);
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Patients</h1>
-        <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
-          {data ? patientCount(data.total) : " "}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Patients</h1>
+          <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
+            {data ? patientCount(data.total) : "\u00a0"}
+          </p>
+        </div>
+        <Button onClick={() => setAddOpen(true)}>
+          <Plus aria-hidden />
+          Add patient
+        </Button>
       </div>
 
       <StatusTabs
@@ -80,9 +89,10 @@ export function PatientList() {
             </Button>
           </div>
         ) : data.total === 0 ? (
-          <div className="flex flex-col items-center gap-1 px-6 py-16 text-center">
+          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
             <p className="font-medium">No patients yet</p>
-            <p className="text-sm text-muted-foreground">Patients you add will appear here.</p>
+            <p className="text-sm text-muted-foreground">Add your first patient to get started.</p>
+            <Button onClick={() => setAddOpen(true)}>Add patient</Button>
           </div>
         ) : (
           <div
@@ -103,6 +113,8 @@ export function PatientList() {
           />
         )}
       </div>
+
+      <AddPatientSheet open={addOpen} onOpenChange={setAddOpen} />
     </div>
   );
 }
