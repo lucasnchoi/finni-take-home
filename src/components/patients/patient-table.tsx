@@ -1,6 +1,14 @@
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, MoreHorizontal } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -62,6 +70,9 @@ function PatientTableHeader(props: SortProps) {
         <SortableHead field="updated_at" {...props}>
           Updated
         </SortableHead>
+        <TableHead className="w-0">
+          <span className="sr-only">Actions</span>
+        </TableHead>
       </TableRow>
     </TableHeader>
   );
@@ -79,7 +90,12 @@ export function PatientTable({ patients, ...sortProps }: SortProps & { patients:
                 <Avatar>
                   <AvatarFallback className="text-xs font-medium">{initials(patient)}</AvatarFallback>
                 </Avatar>
-                <span className="font-medium">{displayName(patient)}</span>
+                <Link
+                  href={`/patients/${patient.id}`}
+                  className="rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {displayName(patient)}
+                </Link>
               </div>
             </TableCell>
             <TableCell className="whitespace-nowrap">
@@ -94,6 +110,24 @@ export function PatientTable({ patients, ...sortProps }: SortProps & { patients:
             </TableCell>
             <TableCell className="whitespace-nowrap text-muted-foreground">
               {formatDate(patient.updated_at)}
+            </TableCell>
+            <TableCell>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Actions for ${displayName(patient)}`}
+                  >
+                    <MoreHorizontal aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem asChild>
+                    <Link href={`/patients/${patient.id}`}>Edit</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </TableCell>
           </TableRow>
         ))}
@@ -128,6 +162,7 @@ export function PatientTableSkeleton({ rows, ...sortProps }: SortProps & { rows:
             <TableCell>
               <Skeleton className="h-4 w-20" />
             </TableCell>
+            <TableCell />
           </TableRow>
         ))}
       </TableBody>
