@@ -1,9 +1,13 @@
 "use client";
 
+import { CalendarIcon } from "lucide-react";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { Controller, useFormContext } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -11,13 +15,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { todayLocal } from "@/lib/format";
+import { formatDateOfBirth, parseLocalDate, toDateString } from "@/lib/format";
 import { STATUS_LABELS, type PatientFormValues, type PatientStatus } from "@/lib/patient-schema";
 import { US_STATES } from "@/lib/us-states";
 import { cn } from "@/lib/utils";
 import { StatusSegmented } from "./status-segmented";
 
-type TextFieldName = Exclude<keyof PatientFormValues, "status" | "state">;
+type TextFieldName = Exclude<keyof PatientFormValues, "status" | "state" | "date_of_birth">;
+
+const EARLIEST_BIRTH_MONTH = new Date(1900, 0, 1);
 
 function Optional() {
   return <span className="font-normal text-muted-foreground">(optional)</span>;
@@ -96,6 +102,78 @@ function StateField({ className }: { className?: string }) {
   );
 }
 
+function DateOfBirthField({ className }: { className?: string }) {
+  const id = useId();
+  const { control } = useFormContext<PatientFormValues>();
+  const [open, setOpen] = useState(false);
+  // Computed once on the client, so the calendar cannot offer a future date.
+  const [today] = useState(() => new Date());
+
+  return (
+    <Controller
+      control={control}
+      name="date_of_birth"
+      render={({ field, fieldState }) => {
+        // A Date exists only inside the picker; the form value stays a YYYY-MM-DD string.
+        const selected = parseLocalDate(field.value);
+
+        return (
+          <Field data-invalid={fieldState.invalid} className={cn("gap-2", className)}>
+            <FieldLabel htmlFor={id}>Date of birth</FieldLabel>
+            <Popover
+              open={open}
+              onOpenChange={(next) => {
+                setOpen(next);
+                if (!next) field.onBlur();
+              }}
+            >
+              <PopoverTrigger asChild>
+                <Button
+                  id={id}
+                  ref={field.ref}
+                  type="button"
+                  variant="outline"
+                  aria-invalid={fieldState.invalid}
+                  aria-describedby={fieldState.error ? `${id}-error` : undefined}
+                  className={cn(
+                    "w-full justify-between px-3 font-normal",
+                    !selected && "text-muted-foreground",
+                  )}
+                >
+                  {selected ? formatDateOfBirth(field.value) : "Select a date"}
+                  <CalendarIcon className="text-muted-foreground" aria-hidden />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-auto p-0">
+                <Calendar
+                  mode="single"
+                  // Month and year dropdowns: a birth date is usually decades back.
+                  captionLayout="dropdown"
+                  selected={selected}
+                  defaultMonth={selected ?? today}
+                  startMonth={EARLIEST_BIRTH_MONTH}
+                  endMonth={today}
+                  disabled={{ before: EARLIEST_BIRTH_MONTH, after: today }}
+                  autoFocus
+                  onSelect={(date) => {
+                    if (!date) return;
+                    field.onChange(toDateString(date));
+                    setOpen(false);
+                  }}
+                  className="[--cell-size:--spacing(11)]"
+                />
+              </PopoverContent>
+            </Popover>
+            {fieldState.error && (
+              <FieldError id={`${id}-error`}>{fieldState.error.message}</FieldError>
+            )}
+          </Field>
+        );
+      }}
+    />
+  );
+}
+
 function StatusField({ savedStatus }: { savedStatus?: PatientStatus }) {
   const id = useId();
   const { control } = useFormContext<PatientFormValues>();
@@ -156,9 +234,6 @@ export function PatientFormFields({
   layout: "sheet" | "page";
   savedStatus?: PatientStatus;
 }) {
-  // Computed once on the client, so the picker cannot offer a future date.
-  const [today] = useState(() => todayLocal());
-
   const name = (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -171,14 +246,7 @@ export function PatientFormFields({
 
   const details = (
     <>
-      <TextField
-        name="date_of_birth"
-        label="Date of birth"
-        type="date"
-        min="1900-01-01"
-        max={today}
-        className="sm:max-w-56"
-      />
+      <DateOfBirthField className="sm:max-w-56" />
       <StatusField savedStatus={savedStatus} />
     </>
   );

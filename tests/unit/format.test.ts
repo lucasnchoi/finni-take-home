@@ -6,6 +6,8 @@ import {
   formatDateOfBirth,
   fullName,
   initials,
+  parseLocalDate,
+  toDateString,
 } from "@/lib/format";
 
 describe("ageOn", () => {
@@ -82,5 +84,24 @@ describe("names", () => {
   it("builds upper-case initials from first and last name", () => {
     expect(initials(maya)).toBe("MO");
     expect(initials({ first_name: "élodie", middle_name: null, last_name: "o'brien" })).toBe("ÉO");
+  });
+});
+
+describe("calendar dates for the date picker", () => {
+  it("parses YYYY-MM-DD into the same calendar day locally", () => {
+    const date = parseLocalDate("1988-03-14");
+    expect([date?.getFullYear(), date?.getMonth(), date?.getDate()]).toEqual([1988, 2, 14]);
+  });
+
+  it("returns undefined for an empty or impossible date", () => {
+    expect(parseLocalDate("")).toBeUndefined();
+    expect(parseLocalDate("2023-02-29")).toBeUndefined();
+    expect(parseLocalDate("03/14/1988")).toBeUndefined();
+  });
+
+  it("round-trips a picked day back to the same string", () => {
+    expect(toDateString(new Date(1988, 2, 14))).toBe("1988-03-14");
+    expect(toDateString(new Date(2000, 0, 1, 23, 59))).toBe("2000-01-01");
+    expect(toDateString(parseLocalDate("2024-02-29") ?? new Date(0))).toBe("2024-02-29");
   });
 });
