@@ -12,6 +12,25 @@ Built as a take-home. The brief asked for a frontend that talks to a backend thr
 - **Delete** a patient (soft delete) after a confirmation
 - **Protect edits**: if someone else saved the patient while you were editing, your save is rejected, your edits stay in the form, and you choose what to do next
 
+## Screenshots
+
+| | |
+|---|---|
+| **Patient list**: search, status tabs, sorting, and paging, all kept in the URL | **Add patient**: a side sheet with validation as you go |
+| ![Patient list](docs/screenshots/list.png) | ![Add patient sheet](docs/screenshots/add-patient.png) |
+| **Edit patient**: the form beside the status history | **Conflict**: someone else saved first, and nothing was overwritten |
+| ![Edit patient](docs/screenshots/edit.png) | ![Conflict banner](docs/screenshots/conflict.png) |
+
+## Keyboard shortcuts
+
+| Key | Where | What it does |
+|---|---|---|
+| `/` | Patient list | Focus the search box |
+| `N` | Patient list | Open the add-patient sheet |
+| `Ctrl+N` / `Cmd+N` | Patient list | The same, where the browser allows it |
+
+Browsers keep `Ctrl+N` and `Cmd+N` for "new window" and do not pass them to a page in an ordinary tab, so `N` on its own is the shortcut that always works. The chord works when the app runs in its own window, for example installed as an app.
+
 ## Running it locally
 
 You need Node 24 or later and Docker.
@@ -83,11 +102,11 @@ Errors share one shape: `400` with a message per field, `404`, `409` with the la
 - **Any status change is allowed.** A patient can move from Churned back to Active. Every change is recorded.
 - **Patients are never hard deleted.** Deleting hides the patient; the row and its history stay.
 - **Two patients can share a name and date of birth.** There is no uniqueness rule on them.
-- **"Not in the future" uses the UTC date** for date of birth, in the form, the API, and the database. For US users the UTC date is never behind the local one, so today is always accepted.
+- **"Not in the future" has two clocks** for date of birth. The API and the database compare against the UTC date, the only one a server can know. The forms also compare against the date where the user is, so a US evening cannot enter tomorrow. For US users the UTC date is never behind the local one, so today is always accepted.
 
 ## Decisions and why
 
-**Date of birth is a calendar date, not a moment in time.** It is stored as a Postgres `date` and carried as a `YYYY-MM-DD` string through the API and the form. It is never turned into a JavaScript `Date` for storage or transport, because that attaches a timezone and can move a birthday by a day. Age is worked out when shown and never stored.
+**Date of birth is a calendar date, not a moment in time.** It is stored as a Postgres `date` and carried as a `YYYY-MM-DD` string through the API and the form. It is never turned into a JavaScript `Date` for storage or transport, because that attaches a timezone and can move a birthday by a day. Age is worked out when shown and never stored. The date picker is the shadcn calendar with month and year dropdowns, since a birth date is usually decades back; it works with a `Date` only inside the picker and hands the form the same string.
 
 **Optimistic locking instead of last-write-wins or locks.** Each patient has a `version`. A save sends the version it started from, and the database only applies it if that is still the current one. Last-write-wins would silently lose one person's edit, which is not acceptable for patient data. Locking a record while someone has it open would leave records stuck whenever a tab is left open. Conflicts should be rare, so the cost is one extra step in the rare case.
 
@@ -98,6 +117,8 @@ Errors share one shape: `400` with a message per field, `404`, `409` with the la
 **A status history table.** Status is the main thing that changes about a patient here, and "when did they become active?" is an obvious next question. The event is written in the same transaction as the change, so history and current status cannot disagree.
 
 **One validation schema for the form and the API.** The same zod schema runs in the browser for quick feedback and on the server as the real check, so the two cannot drift apart and the messages are identical. If the server still rejects a field, its message is shown on that field.
+
+**Names sort alphabetically, not by byte.** The name sort uses an explicit ICU collation, so "de la Cruz" and "Élan" come before "Zhao" whatever locale the Postgres image was built with.
 
 **The server does the searching, sorting, and paging.** It would have been less code to load every patient and filter in the browser, and it would have worked for 42 rows. It would not work for a real practice, and the API would have had to change shape later.
 
@@ -127,7 +148,7 @@ docker compose up -d
 npm test
 ```
 
-There are 120 tests. The API tests call the route handlers directly against a real Postgres database, so they exercise the validation, the SQL, the transactions, and the constraints together. They cover creating, searching, filtering, sorting, paging, updating with current and stale versions, status history, and deleting, plus inputs such as malformed JSON, malformed ids, wildcard characters in search, and pages past the end.
+There are 128 tests. The API tests call the route handlers directly against a real Postgres database, so they exercise the validation, the SQL, the transactions, and the constraints together. They cover creating, searching, filtering, sorting, paging, updating with current and stale versions, status history, and deleting, plus inputs such as malformed JSON, malformed ids, wildcard characters in search, and pages past the end.
 
 The unit tests cover the validation schema, the age and date helpers (including a 29 February birthday and several timezones), the URL state for the list, and the logic that builds a save from the changed fields.
 
@@ -141,6 +162,7 @@ There are no automated browser tests. Each screen was checked in a browser at de
 
 ## With more time
 
+- A hosted demo (Vercel with a Neon database)
 - Authentication, with patients scoped to a practice (`organization_id`) and "created by" and "updated by" columns
 - An audit log of who viewed and changed what
 - End-to-end browser tests for the main flows
