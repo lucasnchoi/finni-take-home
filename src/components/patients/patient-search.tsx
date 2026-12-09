@@ -3,16 +3,10 @@
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { isOverlayOpen, isTypingTarget } from "@/lib/keyboard";
 import { resolveSearchText } from "@/lib/list-params";
 
 const DEBOUNCE_MS = 300;
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
-}
 
 export function PatientSearch({
   value,
@@ -47,7 +41,7 @@ export function PatientSearch({
   useEffect(() => {
     function focusOnSlash(event: KeyboardEvent) {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTypingTarget(event.target)) return;
+      if (isTypingTarget(event.target) || isOverlayOpen()) return;
       event.preventDefault();
       inputRef.current?.focus();
     }
