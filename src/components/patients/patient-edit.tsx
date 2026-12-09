@@ -44,7 +44,9 @@ function PatientBreadcrumb({ current }: { current: string }) {
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
-            <Link href="/patients">Patients</Link>
+            <Link href="/patients" className="inline-flex min-h-11 items-center">
+              Patients
+            </Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator />

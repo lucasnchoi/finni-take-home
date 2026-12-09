@@ -3,7 +3,7 @@ import { listParamsSchema, type ListParams } from "./patient-schema";
 
 type SortState = Pick<ListParams, "sort" | "order">;
 
-export const DEFAULT_LIST_PARAMS: ListParams = {
+const DEFAULT_LIST_PARAMS: ListParams = {
   sort: "name",
   order: "asc",
   page: 1,

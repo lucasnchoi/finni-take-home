@@ -11,8 +11,8 @@ export const STATUS_LABELS: Record<PatientStatus, string> = {
   churned: "Churned",
 };
 
-export const SORT_FIELDS = ["name", "date_of_birth", "updated_at"] as const;
-export const SORT_ORDERS = ["asc", "desc"] as const;
+const SORT_FIELDS = ["name", "date_of_birth", "updated_at"] as const;
+const SORT_ORDERS = ["asc", "desc"] as const;
 export const PAGE_SIZES = [10, 20, 50] as const;
 
 const EARLIEST_DATE_OF_BIRTH = "1900-01-01";

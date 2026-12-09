@@ -32,7 +32,7 @@ export function StatusTabs({
     <div
       role="group"
       aria-label="Filter by status"
-      className="flex gap-2 overflow-x-auto overflow-y-hidden border-b sm:gap-4"
+      className="flex gap-2 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] sm:gap-4"
     >
       {TABS.map((tab) => {
         const selected = tab.value === current;
