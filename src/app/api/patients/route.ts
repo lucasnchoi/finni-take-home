@@ -1,6 +1,14 @@
 import { handle, readJson, validationError } from "@/lib/api-responses";
-import { patientInputSchema } from "@/lib/patient-schema";
-import { createPatient } from "@/lib/patients-repo";
+import { listParamsSchema, patientInputSchema } from "@/lib/patient-schema";
+import { createPatient, listPatients } from "@/lib/patients-repo";
+
+export const GET = handle(async (request: Request) => {
+  const query = Object.fromEntries(new URL(request.url).searchParams);
+  const parsed = listParamsSchema.safeParse(query);
+  if (!parsed.success) return validationError(parsed.error);
+
+  return Response.json(await listPatients(parsed.data));
+});
 
 export const POST = handle(async (request: Request) => {
   const parsed = patientInputSchema.safeParse(await readJson(request));

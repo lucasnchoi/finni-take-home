@@ -1,5 +1,5 @@
 import { asc, eq } from "drizzle-orm";
-import { POST } from "@/app/api/patients/route";
+import { GET as LIST, POST } from "@/app/api/patients/route";
 import { GET } from "@/app/api/patients/[id]/route";
 import { db } from "@/db";
 import { patientStatusEvents } from "@/db/schema";
@@ -42,6 +42,11 @@ export function post(body: unknown): Promise<Response> {
 /** Sends a body exactly as given, for malformed JSON. */
 export function postRaw(body: string): Promise<Response> {
   return POST(new Request(BASE_URL, { method: "POST", body }));
+}
+
+/** Calls the list endpoint with a raw query string, such as "q=oka&status=active". */
+export function list(query: string): Promise<Response> {
+  return LIST(new Request(`${BASE_URL}?${query}`));
 }
 
 export function get(id: string): Promise<Response> {
