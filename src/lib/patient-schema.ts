@@ -97,7 +97,14 @@ export const listParamsSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   page_size: z.coerce.number().pipe(z.literal(PAGE_SIZES)).default(10),
 });
-export type ListParams = z.output<typeof listParamsSchema>;
+export type ListParams = {
+  q?: string;
+  status?: PatientStatus;
+  sort: (typeof SORT_FIELDS)[number];
+  order: (typeof SORT_ORDERS)[number];
+  page: number;
+  page_size: (typeof PAGE_SIZES)[number];
+};
 
 export type Patient = PatientInput & {
   id: string;
