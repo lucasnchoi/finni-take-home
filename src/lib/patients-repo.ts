@@ -154,6 +154,16 @@ export async function updatePatient(id: string, update: PatientUpdate): Promise<
   });
 }
 
+/** Soft delete. False when the patient is missing or already deleted. */
+export async function deletePatient(id: string): Promise<boolean> {
+  const deleted = await db
+    .update(patients)
+    .set({ deletedAt: sql`now()` })
+    .where(and(eq(patients.id, id), notDeleted))
+    .returning({ id: patients.id });
+  return deleted.length > 0;
+}
+
 const SORT_COLUMNS = {
   name: [patients.lastName, patients.firstName],
   date_of_birth: [patients.dateOfBirth],

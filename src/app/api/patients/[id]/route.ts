@@ -7,7 +7,7 @@ import {
   validationError,
 } from "@/lib/api-responses";
 import { patientUpdateSchema } from "@/lib/patient-schema";
-import { getPatient, updatePatient } from "@/lib/patients-repo";
+import { deletePatient, getPatient, updatePatient } from "@/lib/patients-repo";
 
 type Context = RouteContext<"/api/patients/[id]">;
 
@@ -36,4 +36,12 @@ export const PATCH = handle(async (request: Request, { params }: Context) => {
     case "not_found":
       return notFound();
   }
+});
+
+export const DELETE = handle(async (_request: Request, { params }: Context) => {
+  const { id } = await params;
+  if (!isUuid(id)) return notFound();
+
+  const deleted = await deletePatient(id);
+  return deleted ? new Response(null, { status: 204 }) : notFound();
 });
