@@ -1,5 +1,13 @@
-import { handle, isUuid, notFound } from "@/lib/api-responses";
-import { getPatient } from "@/lib/patients-repo";
+import {
+  conflict,
+  handle,
+  isUuid,
+  notFound,
+  readJson,
+  validationError,
+} from "@/lib/api-responses";
+import { patientUpdateSchema } from "@/lib/patient-schema";
+import { getPatient, updatePatient } from "@/lib/patients-repo";
 
 type Context = RouteContext<"/api/patients/[id]">;
 
@@ -10,4 +18,22 @@ export const GET = handle(async (_request: Request, { params }: Context) => {
 
   const patient = await getPatient(id);
   return patient ? Response.json(patient) : notFound();
+});
+
+export const PATCH = handle(async (request: Request, { params }: Context) => {
+  const { id } = await params;
+  if (!isUuid(id)) return notFound();
+
+  const parsed = patientUpdateSchema.safeParse(await readJson(request));
+  if (!parsed.success) return validationError(parsed.error);
+
+  const result = await updatePatient(id, parsed.data);
+  switch (result.kind) {
+    case "ok":
+      return Response.json(result.patient);
+    case "conflict":
+      return conflict(result.current);
+    case "not_found":
+      return notFound();
+  }
 });

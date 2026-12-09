@@ -1,6 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { GET as LIST, POST } from "@/app/api/patients/route";
-import { GET } from "@/app/api/patients/[id]/route";
+import { GET, PATCH } from "@/app/api/patients/[id]/route";
 import { db } from "@/db";
 import { patientStatusEvents } from "@/db/schema";
 import type { Patient, PatientFormValues } from "@/lib/patient-schema";
@@ -51,6 +51,10 @@ export function list(query: string): Promise<Response> {
 
 export function get(id: string): Promise<Response> {
   return GET(new Request(`${BASE_URL}/${id}`), context(id));
+}
+
+export function patch(id: string, body: unknown): Promise<Response> {
+  return PATCH(jsonRequest("PATCH", `${BASE_URL}/${id}`, body), context(id));
 }
 
 export async function seedPatient(overrides: Partial<PatientFormValues> = {}): Promise<Patient> {

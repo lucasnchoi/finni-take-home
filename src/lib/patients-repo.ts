@@ -7,6 +7,7 @@ import {
   type Patient,
   type PatientInput,
   type PatientListResponse,
+  type PatientUpdate,
   type PatientWithHistory,
   type StatusEvent,
 } from "./patient-schema";
@@ -48,19 +49,32 @@ function toStatusEvent(row: StatusEventRow): StatusEvent {
   };
 }
 
-function toColumns(input: PatientInput) {
-  return {
-    firstName: input.first_name,
-    middleName: input.middle_name,
-    lastName: input.last_name,
-    dateOfBirth: input.date_of_birth,
-    status: input.status,
-    addressLine1: input.address_line1,
-    addressLine2: input.address_line2,
-    city: input.city,
-    state: input.state,
-    zipCode: input.zip_code,
-  };
+const COLUMN_BY_FIELD = {
+  first_name: "firstName",
+  middle_name: "middleName",
+  last_name: "lastName",
+  date_of_birth: "dateOfBirth",
+  status: "status",
+  address_line1: "addressLine1",
+  address_line2: "addressLine2",
+  city: "city",
+  state: "state",
+  zip_code: "zipCode",
+} as const satisfies Record<keyof PatientInput, keyof PatientRow>;
+
+type PatientColumns = {
+  [Field in keyof PatientInput as (typeof COLUMN_BY_FIELD)[Field]]: PatientInput[Field];
+};
+
+function toColumns(input: PatientInput): PatientColumns;
+function toColumns(input: Partial<PatientInput>): Partial<PatientColumns>;
+function toColumns(input: Partial<PatientInput>): Partial<PatientColumns> {
+  const fields = Object.keys(COLUMN_BY_FIELD) as (keyof PatientInput)[];
+  return Object.fromEntries(
+    fields
+      .filter((field) => input[field] !== undefined)
+      .map((field) => [COLUMN_BY_FIELD[field], input[field]]),
+  );
 }
 
 async function withHistory(executor: Executor, row: PatientRow): Promise<PatientWithHistory> {
@@ -96,6 +110,48 @@ export async function getPatient(id: string): Promise<PatientWithHistory | null>
     .from(patients)
     .where(and(eq(patients.id, id), notDeleted));
   return row ? withHistory(db, row) : null;
+}
+
+export type UpdateResult =
+  | { kind: "ok"; patient: PatientWithHistory }
+  | { kind: "conflict"; current: PatientWithHistory }
+  | { kind: "not_found" };
+
+/**
+ * Optimistic locking: the update only applies if the caller's version is still
+ * the stored one. The row is locked while we compare, so two saves cannot both
+ * pass the check, and the status event commits together with the update.
+ */
+export async function updatePatient(id: string, update: PatientUpdate): Promise<UpdateResult> {
+  const { version, ...changes } = update;
+
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(patients)
+      .where(and(eq(patients.id, id), notDeleted))
+      .for("update");
+
+    if (!current) return { kind: "not_found" };
+    if (current.version !== version) {
+      return { kind: "conflict", current: await withHistory(tx, current) };
+    }
+
+    const [updated] = await tx
+      .update(patients)
+      .set({ ...toColumns(changes), version: sql`${patients.version} + 1`, updatedAt: sql`now()` })
+      .where(and(eq(patients.id, id), eq(patients.version, version), notDeleted))
+      .returning();
+    if (!updated) throw new Error("Update matched no row while holding its lock");
+
+    if (updated.status !== current.status) {
+      await tx
+        .insert(patientStatusEvents)
+        .values({ patientId: id, fromStatus: current.status, toStatus: updated.status });
+    }
+
+    return { kind: "ok", patient: await withHistory(tx, updated) };
+  });
 }
 
 const SORT_COLUMNS = {
