@@ -1,38 +1,50 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { patientKeys, patientsApi } from "@/lib/api-client";
+import { lastPage, nextSort } from "@/lib/list-params";
 import type { ListParams } from "@/lib/patient-schema";
+import { cn } from "@/lib/utils";
+import { ListPagination } from "./list-pagination";
+import { PatientSearch } from "./patient-search";
 import { PatientTable, PatientTableSkeleton } from "./patient-table";
-
-const DEFAULT_PARAMS: ListParams = { sort: "name", order: "asc", page: 1, page_size: 10 };
+import { StatusTabs } from "./status-tabs";
+import { useListParams } from "./use-list-params";
 
 function patientCount(total: number): string {
   return total === 1 ? "1 patient" : `${total} patients`;
 }
 
 export function PatientList() {
-  const [params, setParams] = useState(DEFAULT_PARAMS);
-  const { data, isPending, isError, refetch } = useQuery({
+  const { params, update } = useListParams();
+  const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
     queryKey: patientKeys.list(params),
     queryFn: () => patientsApi.list(params),
+    // Keep the current rows on screen while the next page or filter loads.
+    placeholderData: keepPreviousData,
   });
+
+  // A stale link or a delete can leave us past the last page; step back to it.
+  const pageCount = data ? lastPage(data.total, params.page_size) : 1;
+  const pastLastPage =
+    data !== undefined && !isPlaceholderData && data.total > 0 && params.page > pageCount;
+  useEffect(() => {
+    if (pastLastPage) update({ page: pageCount });
+  }, [pastLastPage, pageCount, update]);
+
+  const onSearchChange = useCallback((q: string | undefined) => update({ q }), [update]);
 
   const sortProps = {
     sort: params.sort,
     order: params.order,
-    onSortChange: (sort: ListParams["sort"]) =>
-      setParams((current) => ({
-        ...current,
-        sort,
-        order: current.sort === sort && current.order === "asc" ? "desc" : "asc",
-      })),
+    onSortChange: (sort: ListParams["sort"]) => update(nextSort(params, sort)),
   };
+  const hasFilters = Boolean(params.q || params.status);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Patients</h1>
         <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
@@ -40,28 +52,55 @@ export function PatientList() {
         </p>
       </div>
 
+      <StatusTabs
+        value={params.status}
+        counts={data?.status_counts}
+        onChange={(status) => update({ status })}
+      />
+
+      <PatientSearch value={params.q ?? ""} onChange={onSearchChange} />
+
       <div className="overflow-hidden rounded-xl border bg-card">
         {isPending ? (
           <PatientTableSkeleton rows={params.page_size} {...sortProps} />
         ) : isError ? (
           <div role="alert" className="flex flex-col items-center gap-3 px-6 py-16 text-center">
             <p className="font-medium">Could not load patients</p>
-            <p className="text-sm text-muted-foreground">
-              Check your connection and try again.
-            </p>
+            <p className="text-sm text-muted-foreground">Check your connection and try again.</p>
             <Button variant="outline" onClick={() => refetch()}>
               Try again
+            </Button>
+          </div>
+        ) : data.total === 0 && hasFilters ? (
+          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+            <p className="font-medium">No patients match</p>
+            <p className="text-sm text-muted-foreground">Try a different name or status.</p>
+            <Button variant="outline" onClick={() => update({ q: undefined, status: undefined })}>
+              Clear filters
             </Button>
           </div>
         ) : data.total === 0 ? (
           <div className="flex flex-col items-center gap-1 px-6 py-16 text-center">
             <p className="font-medium">No patients yet</p>
-            <p className="text-sm text-muted-foreground">
-              Patients you add will appear here.
-            </p>
+            <p className="text-sm text-muted-foreground">Patients you add will appear here.</p>
           </div>
         ) : (
-          <PatientTable patients={data.data} {...sortProps} />
+          <div
+            className={cn("overflow-x-auto transition-opacity", isPlaceholderData && "opacity-60")}
+            aria-busy={isPlaceholderData}
+          >
+            <PatientTable patients={data.data} {...sortProps} />
+          </div>
+        )}
+
+        {data && data.total > 0 && (
+          <ListPagination
+            page={params.page}
+            pageSize={params.page_size}
+            total={data.total}
+            onPageChange={(page) => update({ page })}
+            onPageSizeChange={(page_size) => update({ page_size })}
+          />
         )}
       </div>
     </div>
