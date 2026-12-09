@@ -3,6 +3,7 @@
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { resolveSearchText } from "@/lib/list-params";
 
 const DEBOUNCE_MS = 300;
 
@@ -24,18 +25,22 @@ export function PatientSearch({
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(value);
   const [appliedValue, setAppliedValue] = useState(value);
+  const [lastSent, setLastSent] = useState<string | null>(null);
 
   // The applied search can change from outside (for example "Clear filters").
   // Follow it, unless it is just our own debounced text coming back.
   if (value !== appliedValue) {
     setAppliedValue(value);
-    if (value !== text.trim()) setText(value);
+    setText(resolveSearchText({ applied: value, text, lastSent }));
   }
 
   useEffect(() => {
     const next = text.trim();
     if (next === value) return;
-    const timer = setTimeout(() => onChange(next || undefined), DEBOUNCE_MS);
+    const timer = setTimeout(() => {
+      setLastSent(next);
+      onChange(next || undefined);
+    }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [text, value, onChange]);
 

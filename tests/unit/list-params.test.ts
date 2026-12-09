@@ -4,6 +4,7 @@ import {
   lastPage,
   nextSort,
   parseListParams,
+  resolveSearchText,
   toSearchString,
 } from "@/lib/list-params";
 import type { ListParams } from "@/lib/patient-schema";
@@ -87,5 +88,17 @@ describe("lastPage", () => {
     expect(lastPage(40, 10)).toBe(4);
     expect(lastPage(1, 50)).toBe(1);
     expect(lastPage(0, 10)).toBe(1);
+  });
+});
+
+describe("resolveSearchText", () => {
+  it("keeps what the user has typed since their own search was applied", () => {
+    // "ma" was sent, the user typed "y", and only then does the URL report "ma".
+    expect(resolveSearchText({ applied: "ma", text: "may", lastSent: "ma" })).toBe("may");
+  });
+
+  it("follows a search that changed from outside, such as Clear filters", () => {
+    expect(resolveSearchText({ applied: "", text: "may", lastSent: "ma" })).toBe("");
+    expect(resolveSearchText({ applied: "oka", text: "", lastSent: null })).toBe("oka");
   });
 });

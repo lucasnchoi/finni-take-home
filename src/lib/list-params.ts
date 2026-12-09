@@ -60,6 +60,25 @@ export function applyListChange(current: ListParams, change: Partial<ListParams>
   });
 }
 
+/**
+ * What the search box should show when the applied search changes.
+ *
+ * The box sends its text to the URL after a pause, and the URL reports back a
+ * moment later. If that report is just our own text returning, keep whatever the
+ * user has typed since. Anything else changed from outside, so follow it.
+ */
+export function resolveSearchText({
+  applied,
+  text,
+  lastSent,
+}: {
+  applied: string;
+  text: string;
+  lastSent: string | null;
+}): string {
+  return applied === lastSent ? text : applied;
+}
+
 /** Clicking the active column flips its direction; a new column starts ascending. */
 export function nextSort(current: SortState, clicked: ListParams["sort"]): SortState {
   if (current.sort !== clicked) return { sort: clicked, order: "asc" };
