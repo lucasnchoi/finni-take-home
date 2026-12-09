@@ -39,7 +39,15 @@ export function ageOn(dateOfBirth: string, today: Date = new Date()): number {
   const month = today.getMonth() + 1;
   const birthdayPassed =
     month > born.month || (month === born.month && today.getDate() >= born.day);
-  return birthdayPassed ? years : years - 1;
+  // Never negative: a date can be "today" in UTC while still tomorrow for the viewer.
+  return Math.max(0, birthdayPassed ? years : years - 1);
+}
+
+/** Today's date where the user is, as YYYY-MM-DD. */
+export function todayLocal(now: Date = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 /** "1988-03-14" becomes "Mar 14, 1988" in every timezone. */

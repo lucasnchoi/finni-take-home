@@ -26,7 +26,7 @@ import {
 import { patientKeys, patientsApi } from "@/lib/api-client";
 import { applyServerErrors, EMPTY_FORM_VALUES } from "@/lib/patient-form";
 import {
-  patientInputSchema,
+  patientFormSchema,
   type PatientFormValues,
   type PatientInput,
 } from "@/lib/patient-schema";
@@ -47,7 +47,7 @@ function AddPatientForm({
 }) {
   const queryClient = useQueryClient();
   const form = useForm<PatientFormValues, unknown, PatientInput>({
-    resolver: zodResolver(patientInputSchema),
+    resolver: zodResolver(patientFormSchema),
     defaultValues: EMPTY_FORM_VALUES,
     mode: "onBlur",
   });

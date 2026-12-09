@@ -28,6 +28,10 @@ describe("ageOn", () => {
     expect(ageOn("2000-02-29", new Date(2027, 2, 1))).toBe(27);
   });
 
+  it("is never negative, even for a date just ahead of the local day", () => {
+    expect(ageOn("2026-12-10", today)).toBe(0);
+  });
+
   it("is 0 for someone born today", () => {
     expect(ageOn("2026-12-09", today)).toBe(0);
   });

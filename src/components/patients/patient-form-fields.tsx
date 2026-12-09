@@ -11,19 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { todayLocal } from "@/lib/format";
 import { STATUS_LABELS, type PatientFormValues, type PatientStatus } from "@/lib/patient-schema";
 import { US_STATES } from "@/lib/us-states";
 import { cn } from "@/lib/utils";
 import { StatusSegmented } from "./status-segmented";
 
 type TextFieldName = Exclude<keyof PatientFormValues, "status" | "state">;
-
-function todayLocal(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
 
 function Optional() {
   return <span className="font-normal text-muted-foreground">(optional)</span>;
@@ -163,7 +157,7 @@ export function PatientFormFields({
   savedStatus?: PatientStatus;
 }) {
   // Computed once on the client, so the picker cannot offer a future date.
-  const [today] = useState(todayLocal);
+  const [today] = useState(() => todayLocal());
 
   const name = (
     <>

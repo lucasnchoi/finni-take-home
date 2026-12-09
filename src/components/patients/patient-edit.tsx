@@ -22,7 +22,7 @@ import { ApiError, patientKeys, patientsApi } from "@/lib/api-client";
 import { ageOn, displayName, formatDateOfBirth, fullName, initials } from "@/lib/format";
 import { applyServerErrors, buildPatientPatch, toFormValues } from "@/lib/patient-form";
 import {
-  patientInputSchema,
+  patientFormSchema,
   type PatientFormValues,
   type PatientInput,
   type PatientWithHistory,
@@ -106,7 +106,7 @@ function PatientEditView({ patient }: { patient: PatientWithHistory }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const form = useForm<PatientFormValues, unknown, PatientInput>({
-    resolver: zodResolver(patientInputSchema),
+    resolver: zodResolver(patientFormSchema),
     defaultValues: toFormValues(patient),
     mode: "onBlur",
   });

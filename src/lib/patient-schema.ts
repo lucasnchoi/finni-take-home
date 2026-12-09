@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { todayLocal } from "./format";
 import { US_STATE_CODES } from "./us-states";
 
 export const PATIENT_STATUSES = ["inquiry", "onboarding", "active", "churned"] as const;
@@ -76,6 +77,16 @@ export const patientInputSchema = z.object({
 });
 export type PatientFormValues = z.input<typeof patientInputSchema>;
 export type PatientInput = z.output<typeof patientInputSchema>;
+
+/**
+ * What the forms validate with: the same rules, plus the user's own calendar.
+ * The server can only know the UTC date, which for a US evening is already
+ * tomorrow, so only the browser can say that a date is in the user's future.
+ */
+export const patientFormSchema = patientInputSchema.refine(
+  (patient) => patient.date_of_birth <= todayLocal(),
+  { path: ["date_of_birth"], message: DATE_OF_BIRTH_MESSAGE },
+);
 
 /** Any subset of patient fields, plus the version the client loaded (optimistic locking). */
 export const patientUpdateSchema = z

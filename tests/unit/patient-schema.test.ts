@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { listParamsSchema, patientInputSchema, patientUpdateSchema } from "@/lib/patient-schema";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  listParamsSchema,
+  patientFormSchema,
+  patientInputSchema,
+  patientUpdateSchema,
+} from "@/lib/patient-schema";
 
 const valid = {
   first_name: "Maya",
@@ -150,5 +155,32 @@ describe("listParamsSchema", () => {
     { order: "up" },
   ])("rejects %j", (params) => {
     expect(listParamsSchema.safeParse(params).success).toBe(false);
+  });
+});
+
+describe("patientFormSchema", () => {
+  const originalTz = process.env.TZ;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  it("rejects a date that is tomorrow where the user is, even if it is today in UTC", () => {
+    process.env.TZ = "America/Los_Angeles";
+    // 6 pm on 9 December in Los Angeles is already 10 December in UTC.
+    vi.useFakeTimers({ now: new Date("2026-12-10T02:00:00Z") });
+
+    const tomorrowLocally = { ...valid, date_of_birth: "2026-12-10" };
+    expect(patientInputSchema.safeParse(tomorrowLocally).success).toBe(true);
+
+    const result = patientFormSchema.safeParse(tomorrowLocally);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]).toMatchObject({
+      path: ["date_of_birth"],
+      message: "Enter a valid date of birth",
+    });
+    expect(patientFormSchema.safeParse({ ...valid, date_of_birth: "2026-12-09" }).success).toBe(true);
   });
 });
