@@ -6,12 +6,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { patientKeys, patientsApi } from "@/lib/api-client";
 import { lastPage, nextSort } from "@/lib/list-params";
-import type { ListParams } from "@/lib/patient-schema";
+import type { ListParams, Patient } from "@/lib/patient-schema";
 import { cn } from "@/lib/utils";
 import { AddPatientSheet } from "./add-patient-sheet";
+import { DeletePatientDialog } from "./delete-patient-dialog";
 import { ListPagination } from "./list-pagination";
 import { PatientSearch } from "./patient-search";
-import { PatientTable, PatientTableSkeleton } from "./patient-table";
+import { actionsButtonId, PatientTable, PatientTableSkeleton } from "./patient-table";
 import { StatusTabs } from "./status-tabs";
 import { useListParams } from "./use-list-params";
 
@@ -45,6 +46,7 @@ export function PatientList() {
   };
   const hasFilters = Boolean(params.q || params.status);
   const [addOpen, setAddOpen] = useState(false);
+  const [patientToDelete, setPatientToDelete] = useState<Patient | null>(null);
 
   return (
     <div className="flex flex-col gap-5">
@@ -99,7 +101,7 @@ export function PatientList() {
             className={cn("overflow-x-auto transition-opacity", isPlaceholderData && "opacity-60")}
             aria-busy={isPlaceholderData}
           >
-            <PatientTable patients={data.data} {...sortProps} />
+            <PatientTable patients={data.data} onDelete={setPatientToDelete} {...sortProps} />
           </div>
         )}
 
@@ -115,6 +117,12 @@ export function PatientList() {
       </div>
 
       <AddPatientSheet open={addOpen} onOpenChange={setAddOpen} />
+      <DeletePatientDialog
+        patient={patientToDelete}
+        onOpenChange={() => setPatientToDelete(null)}
+        onDeleted={() => setPatientToDelete(null)}
+        returnFocusTo={(id) => document.getElementById(actionsButtonId(id))}
+      />
     </div>
   );
 }

@@ -24,6 +24,11 @@ import { StatusIndicator } from "./status-indicator";
 
 type SortField = ListParams["sort"];
 
+/** The id of a row's actions button, so focus can return to it after a dialog closes. */
+export function actionsButtonId(patientId: string): string {
+  return `patient-actions-${patientId}`;
+}
+
 type SortProps = {
   sort: SortField;
   order: ListParams["order"];
@@ -78,7 +83,11 @@ function PatientTableHeader(props: SortProps) {
   );
 }
 
-export function PatientTable({ patients, ...sortProps }: SortProps & { patients: Patient[] }) {
+export function PatientTable({
+  patients,
+  onDelete,
+  ...sortProps
+}: SortProps & { patients: Patient[]; onDelete: (patient: Patient) => void }) {
   return (
     <Table>
       <PatientTableHeader {...sortProps} />
@@ -115,6 +124,7 @@ export function PatientTable({ patients, ...sortProps }: SortProps & { patients:
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
+                    id={actionsButtonId(patient.id)}
                     variant="ghost"
                     size="icon"
                     aria-label={`Actions for ${displayName(patient)}`}
@@ -125,6 +135,9 @@ export function PatientTable({ patients, ...sortProps }: SortProps & { patients:
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem asChild>
                     <Link href={`/patients/${patient.id}`}>Edit</Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onSelect={() => onDelete(patient)}>
+                    Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

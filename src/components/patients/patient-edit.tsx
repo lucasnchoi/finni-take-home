@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ import {
   type PatientWithHistory,
 } from "@/lib/patient-schema";
 import { ConflictBanner } from "./conflict-banner";
+import { DeletePatientDialog } from "./delete-patient-dialog";
 import { PatientFormFields } from "./patient-form-fields";
 import { StatusIndicator } from "./status-indicator";
 import { StatusTimeline } from "./status-timeline";
@@ -99,6 +101,7 @@ function PatientNotFound() {
 }
 
 function PatientEditView({ patient }: { patient: PatientWithHistory }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const form = useForm<PatientFormValues, unknown, PatientInput>({
     resolver: zodResolver(patientInputSchema),
@@ -110,6 +113,7 @@ function PatientEditView({ patient }: { patient: PatientWithHistory }) {
   const [saveFailed, setSaveFailed] = useState(false);
   // Set when a save is rejected with 409: the patient as someone else last saved it.
   const [conflict, setConflict] = useState<PatientWithHistory | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const { confirmLeave, dialog: leaveDialog } = useUnsavedChangesGuard(isDirty);
 
   const save = useMutation({
@@ -152,19 +156,30 @@ function PatientEditView({ patient }: { patient: PatientWithHistory }) {
       <PatientBreadcrumb current={displayName(patient)} />
 
       {/* The header always shows what is saved, not what is being typed. */}
-      <div className="flex items-center gap-4">
-        <Avatar className="size-14">
-          <AvatarFallback className="text-lg font-medium">{initials(patient)}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight break-words">{fullName(patient)}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <StatusIndicator status={patient.status} className="text-foreground" />
-            <span>
-              Born {formatDateOfBirth(patient.date_of_birth)}, age {ageOn(patient.date_of_birth)}
-            </span>
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar className="size-14">
+            <AvatarFallback className="text-lg font-medium">{initials(patient)}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight break-words">
+              {fullName(patient)}
+            </h1>
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <StatusIndicator status={patient.status} />
+              <span className="text-muted-foreground">
+                Born {formatDateOfBirth(patient.date_of_birth)}, age {ageOn(patient.date_of_birth)}
+              </span>
+            </p>
+          </div>
         </div>
+        <Button
+          variant="outline"
+          className="text-destructive hover:text-destructive"
+          onClick={() => setDeleting(true)}
+        >
+          Delete patient
+        </Button>
       </div>
 
       {conflict && (
@@ -223,6 +238,12 @@ function PatientEditView({ patient }: { patient: PatientWithHistory }) {
       </div>
 
       {leaveDialog}
+      <DeletePatientDialog
+        patient={deleting ? patient : null}
+        onOpenChange={setDeleting}
+        // Go straight to the list: there is nothing left here to save.
+        onDeleted={() => router.push("/patients")}
+      />
     </div>
   );
 }
