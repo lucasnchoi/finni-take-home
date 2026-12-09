@@ -28,6 +28,7 @@ import {
 } from "@/lib/patient-schema";
 import { PatientFormFields } from "./patient-form-fields";
 import { StatusIndicator } from "./status-indicator";
+import { StatusTimeline } from "./status-timeline";
 import { useUnsavedChangesGuard } from "./use-unsaved-changes-guard";
 
 function unsavedLabel(count: number): string {
@@ -63,13 +64,20 @@ export function PatientEditSkeleton() {
           <Skeleton className="h-4 w-72" />
         </div>
       </div>
-      <div className="flex max-w-3xl flex-col gap-6 rounded-xl border bg-card p-6">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="flex flex-col gap-2">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-11 w-full" />
-          </div>
-        ))}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex flex-col gap-6 rounded-xl border bg-card p-6">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div key={index} className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-11 w-full" />
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-4 rounded-xl border bg-card p-6">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-10 w-40" />
+          <Skeleton className="h-10 w-40" />
+        </div>
       </div>
     </div>
   );
@@ -142,38 +150,51 @@ function PatientEditView({ patient }: { patient: PatientWithHistory }) {
         </div>
       </div>
 
-      <FormProvider {...form}>
-        <form
-          noValidate
-          className="max-w-3xl rounded-xl border bg-card"
-          onSubmit={form.handleSubmit((values) => {
-            setSaveFailed(false);
-            save.mutate(values);
-          })}
-        >
-          <div className="p-6">
-            <PatientFormFields layout="page" savedStatus={patient.status} />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4">
-            <p role="status" className="text-sm text-muted-foreground">
-              {saveFailed ? (
-                <span className="text-destructive">Could not save changes. Try again.</span>
-              ) : dirtyCount > 0 ? (
-                unsavedLabel(dirtyCount)
-              ) : null}
-            </p>
-            <div className="ml-auto flex gap-2">
-              <Button type="button" variant="outline" onClick={() => confirmLeave("/patients")}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={!isDirty || save.isPending}>
-                {save.isPending ? "Saving…" : "Save changes"}
-              </Button>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <FormProvider {...form}>
+          <form
+            noValidate
+            className="rounded-xl border bg-card"
+            onSubmit={form.handleSubmit((values) => {
+              setSaveFailed(false);
+              save.mutate(values);
+            })}
+          >
+            <div className="p-6">
+              <PatientFormFields layout="page" savedStatus={patient.status} />
             </div>
-          </div>
-        </form>
-      </FormProvider>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4">
+              <p role="status" className="text-sm text-muted-foreground">
+                {saveFailed ? (
+                  <span className="text-destructive">Could not save changes. Try again.</span>
+                ) : dirtyCount > 0 ? (
+                  unsavedLabel(dirtyCount)
+                ) : null}
+              </p>
+              <div className="ml-auto flex gap-2">
+                <Button type="button" variant="outline" onClick={() => confirmLeave("/patients")}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={!isDirty || save.isPending}>
+                  {save.isPending ? "Saving…" : "Save changes"}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </FormProvider>
+
+        <section aria-labelledby="status-history-heading" className="rounded-xl border bg-card p-6">
+          <h2 id="status-history-heading" className="mb-5 text-sm font-semibold">
+            Status history
+          </h2>
+          <StatusTimeline
+            history={patient.status_history}
+            createdAt={patient.created_at}
+            updatedAt={patient.updated_at}
+          />
+        </section>
+      </div>
 
       {leaveDialog}
     </div>
