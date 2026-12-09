@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { patientKeys, patientsApi } from "@/lib/api-client";
-import { isOverlayOpen, isTypingTarget } from "@/lib/keyboard";
+import { isOverlayOpen } from "@/lib/keyboard";
 import { lastPage, nextSort } from "@/lib/list-params";
 import type { ListParams, Patient } from "@/lib/patient-schema";
 import { cn } from "@/lib/utils";
@@ -43,13 +43,12 @@ export function PatientList() {
   const [addOpen, setAddOpen] = useState(false);
   const [patientToDelete, setPatientToDelete] = useState<Patient | null>(null);
 
-  // "N" opens the add sheet. Ctrl/Cmd+N does too wherever the browser lets a page
-  // have it: in an ordinary tab the browser keeps that chord for "new window".
+  // Ctrl/Cmd+N opens the add sheet wherever the browser lets a page have that chord.
+  // In an ordinary tab the browser keeps it for "new window" and this never fires.
   useEffect(() => {
     function openAddSheet(event: KeyboardEvent) {
-      if (event.key.toLowerCase() !== "n" || event.altKey || event.shiftKey) return;
-      const withModifier = event.metaKey || event.ctrlKey;
-      if (isOverlayOpen() || (!withModifier && isTypingTarget(event.target))) return;
+      if (event.key.toLowerCase() !== "n" || !(event.metaKey || event.ctrlKey)) return;
+      if (event.altKey || event.shiftKey || isOverlayOpen()) return;
       event.preventDefault();
       setAddOpen(true);
     }
@@ -73,15 +72,9 @@ export function PatientList() {
             {data ? patientCount(data.total) : "\u00a0"}
           </p>
         </div>
-        <Button onClick={() => setAddOpen(true)} aria-keyshortcuts="N Control+N Meta+N">
+        <Button onClick={() => setAddOpen(true)} aria-keyshortcuts="Control+N Meta+N">
           <Plus aria-hidden />
           Add patient
-          <kbd
-            className="ml-1 hidden size-5 items-center justify-center rounded border border-primary-foreground/30 text-xs font-normal sm:flex"
-            aria-hidden
-          >
-            N
-          </kbd>
         </Button>
       </div>
 

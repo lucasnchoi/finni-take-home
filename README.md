@@ -26,10 +26,9 @@ Built as a take-home. The brief asked for a frontend that talks to a backend thr
 | Key | Where | What it does |
 |---|---|---|
 | `/` | Patient list | Focus the search box |
-| `N` | Patient list | Open the add-patient sheet |
-| `Ctrl+N` / `Cmd+N` | Patient list | The same, where the browser allows it |
+| `Ctrl+N` / `Cmd+N` | Patient list | Open the add-patient sheet, where the browser allows it |
 
-Browsers keep `Ctrl+N` and `Cmd+N` for "new window" and do not pass them to a page in an ordinary tab, so `N` on its own is the shortcut that always works. The chord works when the app runs in its own window, for example installed as an app.
+Browsers keep `Ctrl+N` and `Cmd+N` for "new window" and do not pass them to a page in an ordinary tab. The shortcut works when the app runs in its own window, for example installed as an app.
 
 ## Running it locally
 
