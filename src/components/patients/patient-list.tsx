@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { patientKeys, patientsApi } from "@/lib/api-client";
-import { isOverlayOpen } from "@/lib/keyboard";
+import { isOverlayOpen, isTypingTarget } from "@/lib/keyboard";
 import { lastPage, nextSort } from "@/lib/list-params";
 import type { ListParams, Patient } from "@/lib/patient-schema";
 import { cn } from "@/lib/utils";
@@ -43,12 +43,12 @@ export function PatientList() {
   const [addOpen, setAddOpen] = useState(false);
   const [patientToDelete, setPatientToDelete] = useState<Patient | null>(null);
 
-  // Ctrl/Cmd+N opens the add sheet wherever the browser lets a page have that chord.
-  // In an ordinary tab the browser keeps it for "new window" and this never fires.
+  // "N" opens the add sheet. Plain N, because browsers keep Ctrl/Cmd+N for "new window".
   useEffect(() => {
     function openAddSheet(event: KeyboardEvent) {
-      if (event.key.toLowerCase() !== "n" || !(event.metaKey || event.ctrlKey)) return;
-      if (event.altKey || event.shiftKey || isOverlayOpen()) return;
+      if (event.key.toLowerCase() !== "n") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isTypingTarget(event.target) || isOverlayOpen()) return;
       event.preventDefault();
       setAddOpen(true);
     }
@@ -72,9 +72,15 @@ export function PatientList() {
             {data ? patientCount(data.total) : "\u00a0"}
           </p>
         </div>
-        <Button onClick={() => setAddOpen(true)} aria-keyshortcuts="Control+N Meta+N">
+        <Button onClick={() => setAddOpen(true)} aria-keyshortcuts="N">
           <Plus aria-hidden />
           Add patient
+          <kbd
+            className="ml-1 hidden size-5 items-center justify-center rounded border border-primary-foreground/30 text-xs font-normal sm:flex"
+            aria-hidden
+          >
+            N
+          </kbd>
         </Button>
       </div>
 
