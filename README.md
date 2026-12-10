@@ -60,15 +60,6 @@ Then open http://localhost:3000.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  Browser["Browser<br/>React, react-hook-form, TanStack Query"]
-  API["Next.js route handlers<br/>zod, Drizzle ORM"]
-  DB[("Postgres")]
-  Browser -- "JSON over HTTP" --> API
-  API -- "SQL" --> DB
-```
-
 One Next.js project holds both halves, but they only meet over HTTP. The frontend never touches the database: every read and write is a `fetch` to `/api/patients`, made through one typed client (`src/lib/api-client.ts`). There are no server actions.
 
 | Path | Role |
