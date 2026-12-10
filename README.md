@@ -170,6 +170,12 @@ There are no automated browser tests. Each screen was checked in a browser at de
 - Idempotency keys on create, so a retried request cannot add a patient twice
 - A guard on the browser Back button
 
+## Early design sketch
+
+The sketch made before building: assumptions, early decisions, the data model, the endpoints, and the conflict sequence. The sections above are the current version; where they differ, the README is right.
+
+![Early design sketch: assumptions, decisions, data model, endpoints, and the optimistic locking sequence](docs/design-sketch.png)
+
 ## How this was built
 
 [SPEC.md](SPEC.md) is the spec the app was built from; it was written before any code. The build was done with Claude Code, and the commit history follows the spec's build order.
