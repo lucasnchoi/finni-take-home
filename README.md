@@ -109,6 +109,8 @@ The sketch made before building: assumptions, early decisions, the data model, t
 
 ![Early design sketch: assumptions, decisions, data model, endpoints, and the optimistic locking sequence](docs/design-sketch.png)
 
+[Open the sketch in Lucidchart](https://lucid.app/lucidchart/880d6894-cae1-4e9a-8f7e-b96fd43801d5/edit?invitationId=inv_628221f8-21c1-43c3-a6a8-15f67f1835da)
+
 **Date of birth is a calendar date, not a moment in time.** It is stored as a Postgres `date` and carried as a `YYYY-MM-DD` string through the API and the form. It is never turned into a JavaScript `Date` for storage or transport, because that attaches a timezone and can move a birthday by a day. Age is worked out when shown and never stored. The date picker is the shadcn calendar with month and year dropdowns, since a birth date is usually decades back; it works with a `Date` only inside the picker and hands the form the same string.
 
 **Optimistic locking instead of last-write-wins or locks.** Each patient has a `version`. A save sends the version it started from, and the database only applies it if that is still the current one. Last-write-wins would silently lose one person's edit, which is not acceptable for patient data. Locking a record while someone has it open would leave records stuck whenever a tab is left open. Conflicts should be rare, so the cost is one extra step in the rare case.
