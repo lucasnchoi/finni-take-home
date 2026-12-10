@@ -105,6 +105,10 @@ Errors share one shape: `400` with a message per field, `404`, `409` with the la
 
 ## Decisions and why
 
+The sketch made before building: assumptions, early decisions, the data model, the endpoints, and the conflict sequence. The text below is the current version; where the two differ, the text is right.
+
+![Early design sketch: assumptions, decisions, data model, endpoints, and the optimistic locking sequence](docs/design-sketch.png)
+
 **Date of birth is a calendar date, not a moment in time.** It is stored as a Postgres `date` and carried as a `YYYY-MM-DD` string through the API and the form. It is never turned into a JavaScript `Date` for storage or transport, because that attaches a timezone and can move a birthday by a day. Age is worked out when shown and never stored. The date picker is the shadcn calendar with month and year dropdowns, since a birth date is usually decades back; it works with a `Date` only inside the picker and hands the form the same string.
 
 **Optimistic locking instead of last-write-wins or locks.** Each patient has a `version`. A save sends the version it started from, and the database only applies it if that is still the current one. Last-write-wins would silently lose one person's edit, which is not acceptable for patient data. Locking a record while someone has it open would leave records stuck whenever a tab is left open. Conflicts should be rare, so the cost is one extra step in the rare case.
@@ -169,12 +173,6 @@ There are no automated browser tests. Each screen was checked in a browser at de
 - Address autocomplete
 - Idempotency keys on create, so a retried request cannot add a patient twice
 - A guard on the browser Back button
-
-## Early design sketch
-
-The sketch made before building: assumptions, early decisions, the data model, the endpoints, and the conflict sequence. The sections above are the current version; where they differ, the README is right.
-
-![Early design sketch: assumptions, decisions, data model, endpoints, and the optimistic locking sequence](docs/design-sketch.png)
 
 ## How this was built
 
